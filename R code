@@ -1,0 +1,2072 @@
+# meta-analysis
+# Heterogeneity analysis
+# Forest plot
+# Funnel plot
+# Publication bias analysis
+# Leave-one-out method for sensitivity analysis
+library(meta)
+library(metafor)
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("NLR_OS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metabias(metabin, k.min =3, method.bias = "Begg", correct =FALSE, plotit =FALSE)
+metabias(metabin, k.min =3, method.bias = "Egger", correct =FALSE, plotit =FALSE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common = FALSE, 
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =28, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =28, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("NLR_PFS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metabias(metabin, k.min =3, method.bias = "Begg", correct =FALSE, plotit =FALSE)
+metabias(metabin, k.min =3, method.bias = "Egger", correct =FALSE, plotit =FALSE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =TRUE,
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =25, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =25, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("PLR_OS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =FALSE,
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =10, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =10, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("PLR_PFS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metabias(metabin, k.min =3, method.bias = "Begg", correct =FALSE, plotit =FALSE)
+metabias(metabin, k.min =3, method.bias = "Egger", correct =FALSE, plotit =FALSE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =FALSE,
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =14, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =14, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("PNI_OS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metabias(metabin, k.min =3, method.bias = "Begg", correct =FALSE, plotit =FALSE)
+metabias(metabin, k.min =3, method.bias = "Egger", correct =FALSE, plotit =FALSE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =FALSE,
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =12, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =12, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("PNI_PFS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metabias(metabin, k.min =3, method.bias = "Begg", correct =FALSE, plotit =FALSE)
+metabias(metabin, k.min =3, method.bias = "Egger", correct =FALSE, plotit =FALSE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =FALSE,
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =12, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =12, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("SII_OS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random =FALSE ,common = TRUE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =TRUE,
+                common =TRUE, random =  FALSE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =6, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =6, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("SII_PFS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random =FALSE,common =  TRUE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common =TRUE,
+                common =TRUE, random =  FALSE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+forest(tf1)
+colors <- ifelse(exp(tf1$TE) < 1, "blue",
+                 ifelse(exp(tf1$TE) > 1, "red", "black"))
+forest(tf1 ,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+metainf(metabin,pooled = "random")
+str(metainf(metabin,pooled = "random"))
+forest(metainf(metabin,pooled = "random"))
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  tau2 =c(X$tau2,X$tau2.pooled),
+  tau = c(X$tau,X$tau.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s   %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") +  
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =6, y = 5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =6, y =11.5, label = "P-value   I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm")  
+  )
+
+rm(list = ls())                          
+setwd("./data")               
+data <- read.csv("ALI_OS.csv")  
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)  # layout = "meta", "RevMan5", "JAMA", or "subgroup"
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("CAR_OS.csv")
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common = FALSE, 
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+metainf(metabin,pooled = "random")
+forest(metainf(metabin,pooled = "random")) 
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s  %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") + 
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =5, y =5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =5, y =11.5, label = "P-value I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm") 
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("CAR_PFS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("GNRI_OS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random =FALSE,common =TRUE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("GNRI_PFS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("mGPS=1 vs mGPS=0_OS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common = FALSE, 
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+metainf(metabin,pooled = "random")
+forest(metainf(metabin,pooled = "random")) 
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s  %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 5, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =11.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") + 
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =5, y =5, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =5, y =11.5, label = "P-value I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm") 
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+library(meta)                            
+data <- read.csv("mGPS=2 vs mGPS=0_OS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+tf1 <- trimfill(metabin, ma.common = FALSE, 
+                common = FALSE, random = TRUE) 
+funnel(tf1,studlab = TRUE,pos.studlab = 1) 
+metainf(metabin,pooled = "random")
+forest(metainf(metabin,pooled = "random")) 
+X<-metainf(metabin,pooled = "random")
+library(ggplot2)
+library(dplyr)
+df <- data.frame(
+  Study = c(X$studlab,"Random effects model"),
+  HR = c(exp(X$TE),exp(X$TE.pooled)),
+  lower = c(exp(X$lower),exp(X$lower.pooled)),
+  upper = c(exp(X$upper),exp(X$upper.pooled)),
+  p_value = c(X$pval,X$pval.pooled),
+  I2 = c(X$I2,X$I2.pooled)
+)
+format_p_value <- function(x) {
+  ifelse(x < 0.0001, "<0.0001", round(x, 4))
+}
+df$p_value <- format_p_value(df$p_value)
+df$I2 <- paste0(round(df$I2 * 100, 1), "%")
+df$Type <- ifelse(df$Study == "Random effects model", "Summary", "Study")
+df <- df %>%
+  mutate(
+    HR_CI = sprintf("%.2f [%.2f; %.2f]", HR, lower, upper),
+    stats = sprintf("%s  %s", p_value, I2)
+  )
+df$Study <- factor(df$Study, levels = rev(df$Study))
+ggplot(df, aes(x = Study, y = HR, ymin = lower, ymax = upper)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray40") +
+  geom_errorbar(width = 0.2, linewidth = 0.7, 
+                color = ifelse(df$Type == "Summary", "#2166ac", "#1b7837")) +
+  geom_point(aes(fill = Type, shape = Type), size = 4, stroke = 0.5) +
+  scale_shape_manual(values = c(22, 23)) +  
+  scale_fill_manual(values = c("#1b7837", "#2166ac")) + 
+  geom_text(aes(y = 10, label = HR_CI), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  geom_text(aes(y =16.5, label = stats), 
+            hjust = 0, vjust = 0.5, size = 3) +
+  scale_y_log10(
+    breaks = c(0.2, 0.5, 1, 2, 5),
+    limits = c(0.2, 20),
+    expand = expansion(mult = c(0.02, 0.1))
+  ) +
+  coord_flip(clip = "off") + 
+  labs(
+    title = "Leave-One-Out Meta-Analysis",
+    x = "",
+    y = "Hazard Ratio (HR) with 95% CI"
+  ) +
+  annotate("text", x =5, y =10, label = "HR [95% CI]", 
+           hjust =0, fontface = "bold", size =3) +
+  annotate("text", x =5, y =16.5, label = "P-value I2", 
+           hjust =0, fontface = "bold", size = 3) +
+  theme_bw(base_size = 12) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor.y = element_blank(),
+    panel.border = element_blank(),
+    axis.line.x = element_line(color = "black"),
+    axis.ticks.y = element_blank(),
+    plot.title = element_text(hjust = 0.5, face = "bold", size = 14),
+    axis.title.x = element_text(face = "bold", size = 11),
+    legend.position = "none",
+    plot.margin = margin(1,1, 1, 1, "cm") 
+  )
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("mGPS=1 vs mGPS=0_PFS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random =FALSE,common =TRUE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("mGPS=2 vs mGPS=0_PFS.csv")           
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm = "HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("SIRI_OS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random =FALSE ,common = TRUE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+rm(list = ls())                          
+setwd("./data")              
+data <- read.csv("SIRI_PFS.csv")           
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin)
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+funnel(metabin,studlab = TRUE,pos.studlab = 1) 
+
+# meta regression analysis
+# subgroup analysis 
+rm(list = ls())                          
+setwd("./data")               
+library(meta)                            
+data <- read.csv("NLR_OS.csv")  
+library(dplyr)
+data <- data %>%
+  filter(v14 == 2)
+data <- data %>%
+  filter(v15 == 2)
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE)
+radial(metabin,level = 0.95,text=metabin$studlab)
+baujat(metabin)
+str(data)
+summary(data$v6)
+data$v8<-factor(data$v8,levels=c(1,2),labels=c("Single-center study","Multicenter study"))
+data$v9<-factor(data$v9,levels=c(1,2),labels=c("<100 cases",">=100 cases"))
+data$v10<-factor(data$v10,levels=c(1,2),labels=c("Cut-off value <3","Cut-off value >=3"))
+data$v11<-factor(data$v11,levels=c(1,2),labels=c("NOS score =6","NOS score >6"))
+data$v12<-factor(data$v12,levels=c(1,2),labels=c("China","Other countires"))
+data$v13<-factor(data$v13,levels=c(1,2,3),labels=c("Cut-off value <3","Cut-off value >=3&<3.5","Cut-off value >=3.5"))
+str(data)
+metareg(metabin, v2)
+metareg(metabin, v3)
+metareg(metabin, v4)
+metareg(metabin, v5)
+metareg(metabin, v6)
+metareg(metabin, v7)
+metareg(metabin, v8)
+metareg(metabin, v9)
+metareg(metabin, v10)
+metareg(metabin, v11)
+metareg(metabin, v12)
+metareg(metabin, v13)
+extract_metareg_result <- function(var_name, meta_model, data) {
+  formula <- as.formula(paste0("~ ", var_name))
+  tryCatch({
+    reg_result <- metareg(meta_model, as.formula(formula))
+    beta <- reg_result$beta[2]         
+    se   <- reg_result$se[2]
+    zval <- beta / se
+    pval <- 2 * pnorm(-abs(zval))
+    ci_lower <- beta - 1.96 * se
+    ci_upper <- beta + 1.96 * se
+    
+    data.frame(
+      Variable = var_name,
+      Beta = round(beta, 3),
+      SE = round(se, 3),
+      Z = round(zval, 2),
+      P_value = format.pval(pval, digits=3, eps=0.001),
+      CI_lower = round(ci_lower, 3),
+      CI_upper = round(ci_upper, 3),
+      stringsAsFactors = FALSE
+    )
+    
+  }, error = function(e) {
+    data.frame(
+      Variable = var_name,
+      Beta = NA_real_,
+      SE = NA_real_,
+      Z = NA_real_,
+      P_value = "NA",
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      stringsAsFactors = FALSE
+    )
+  })
+}
+variables <- c("v1","v8", "v12", "v5", "v4","v6", "v10","v7", "v11")
+results_list <- list()
+for (var in variables) {
+  cat("Processing variable:", var, "\n")
+  result <- extract_metareg_result(var, metabin, data)
+  results_list[[var]] <- result
+}
+final_results <- do.call(rbind, results_list)
+print(final_results)
+write.csv(final_results, "metareg_all_variables_NLR_OS.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v10,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)           
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v13,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)   
+library(metafor)
+data_for_metafor <- data.frame(
+  study = mg1v$studlab,
+  TE = mg1v$TE,
+  seTE = mg1v$seTE,
+  subgroup = mg1v$subgroup
+)
+res <- rma(
+  yi = TE,
+  sei = seTE,
+  mods = ~ subgroup,
+  data = data_for_metafor,
+  method = "REML"
+)
+print(res$b)
+contrasts <- rbind(
+  ">=3&<3.5 vs <3"   = c(0, 1, 0),
+  ">=3.5 vs <3"      = c(0, 0, 1),
+  ">=3.5 vs >=3&<3.5"= c(0, -1, 1)
+)
+anova_result <- anova(res, L = contrasts)
+print(anova_result)
+tab <- data.frame(
+  Comparison = names(anova_result$se),
+  Estimate = round(anova_result$Xb, 3),
+  SE = round(anova_result$se, 3),
+  z_value = round(anova_result$zval, 2),
+  P_value = round(anova_result$pval, 4)
+)
+colnames(tab) <- c("Comparison", "Estimate (logHR)", "SE", "z_value ", "P_value")
+print(tab, row.names = FALSE)
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v11,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v) 
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors)         
+
+rm(list = ls())                          
+setwd("./data")               
+library(meta)                            
+data <- read.csv("NLR_PFS.csv")           
+library(dplyr)
+data <- data %>%
+  filter(v13 == 2)
+data <- data %>%
+  filter(v14 == 2)
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE) 
+radial(metabin,level = 0.95,text=metabin$studlab)
+baujat(metabin)
+str(data)
+summary(data$v6)
+data$v8<-factor(data$v8,levels=c(1,2),labels=c("Single-center study","Multicenter study"))
+data$v9<-factor(data$v9,levels=c(1,2),labels=c("<100 cases",">=100 cases"))
+data$v10<-factor(data$v10,levels=c(1,2),labels=c("Cut-off value <3","Cut-off value >=3"))
+data$v11<-factor(data$v11,levels=c(1,2),labels=c("NOS score =6","NOS score >6"))
+data$v12<-factor(data$v12,levels=c(1,2),labels=c("China","Other countires"))
+str(data)
+metareg(metabin, v2)
+metareg(metabin, v3)
+metareg(metabin, v4)
+metareg(metabin, v5)
+metareg(metabin, v6)
+metareg(metabin, v7)
+metareg(metabin, v8)
+metareg(metabin, v9)
+metareg(metabin, v10)
+metareg(metabin, v11)
+metareg(metabin, v12)
+extract_metareg_result <- function(var_name, meta_model, data) {
+  formula <- as.formula(paste0("~ ", var_name))
+  tryCatch({
+    reg_result <- metareg(meta_model, as.formula(formula))
+    beta <- reg_result$beta[2]         
+    se   <- reg_result$se[2]
+    zval <- beta / se
+    pval <- 2 * pnorm(-abs(zval))
+    ci_lower <- beta - 1.96 * se
+    ci_upper <- beta + 1.96 * se
+    
+    data.frame(
+      Variable = var_name,
+      Beta = round(beta, 3),
+      SE = round(se, 3),
+      Z = round(zval, 2),
+      P_value = format.pval(pval, digits=3, eps=0.001),
+      CI_lower = round(ci_lower, 3),
+      CI_upper = round(ci_upper, 3),
+      stringsAsFactors = FALSE
+    )
+    
+  }, error = function(e) {
+    data.frame(
+      Variable = var_name,
+      Beta = NA_real_,
+      SE = NA_real_,
+      Z = NA_real_,
+      P_value = "NA",
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      stringsAsFactors = FALSE
+    )
+  })
+}
+variables <- c("v1","v8", "v12", "v5", "v4","v6", "v10","v7", "v11")
+results_list <- list()
+for (var in variables) {
+  cat("Processing variable:", var, "\n")
+  result <- extract_metareg_result(var, metabin, data)
+  results_list[[var]] <- result
+}
+final_results <- do.call(rbind, results_list)
+print(final_results)
+write.csv(final_results, "metareg_all_variables_NLR_PFS.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v10,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)           
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v11,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v) 
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors)   
+
+rm(list = ls())                          
+setwd("./data")               
+library(meta)                            
+data <- read.csv("PLR_OS.csv")           
+library(dplyr)
+data <- data %>%
+  filter(v13 == 2)
+data <- data %>%
+  filter(v14 == 2)
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE) 
+radial(metabin,level = 0.95,text=metabin$studlab)
+baujat(metabin)
+str(data)
+summary(data$v6)
+data$v8<-factor(data$v8,levels=c(1,2),labels=c("Single-center study","Multicenter study"))
+data$v9<-factor(data$v9,levels=c(1,2),labels=c("<100 cases",">=100 cases"))
+data$v10<-factor(data$v10,levels=c(1,2),labels=c("Cut-off value <144.38","Cut-off value >=144.38"))
+data$v11<-factor(data$v11,levels=c(1,2),labels=c("NOS score =6","NOS score >6"))
+data$v12<-factor(data$v12,levels=c(1,2),labels=c("China","Other countires"))
+str(data)
+metareg(metabin, v2)
+metareg(metabin, v3)
+metareg(metabin, v4)
+metareg(metabin, v5)
+metareg(metabin, v6)
+metareg(metabin, v7)
+metareg(metabin, v8)
+metareg(metabin, v9)
+metareg(metabin, v10)
+metareg(metabin, v11)
+metareg(metabin, v12)
+extract_metareg_result <- function(var_name, meta_model, data) {
+  formula <- as.formula(paste0("~ ", var_name))
+  tryCatch({
+    reg_result <- metareg(meta_model, as.formula(formula))
+    beta <- reg_result$beta[2]         
+    se   <- reg_result$se[2]
+    zval <- beta / se
+    pval <- 2 * pnorm(-abs(zval))
+    ci_lower <- beta - 1.96 * se
+    ci_upper <- beta + 1.96 * se
+    
+    data.frame(
+      Variable = var_name,
+      Beta = round(beta, 3),
+      SE = round(se, 3),
+      Z = round(zval, 2),
+      P_value = format.pval(pval, digits=3, eps=0.001),
+      CI_lower = round(ci_lower, 3),
+      CI_upper = round(ci_upper, 3),
+      stringsAsFactors = FALSE
+    )
+    
+  }, error = function(e) {
+    data.frame(
+      Variable = var_name,
+      Beta = NA_real_,
+      SE = NA_real_,
+      Z = NA_real_,
+      P_value = "NA",
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      stringsAsFactors = FALSE
+    )
+  })
+}
+variables <- c("v1","v8", "v12", "v5", "v4","v6", "v10","v7", "v11")
+results_list <- list()
+for (var in variables) {
+  cat("Processing variable:", var, "\n")
+  result <- extract_metareg_result(var, metabin, data)
+  results_list[[var]] <- result
+}
+final_results <- do.call(rbind, results_list)
+print(final_results)
+write.csv(final_results, "metareg_all_variables_PLR_OS.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v10,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)           
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v11,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v) 
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+
+
+rm(list = ls())                          
+setwd("./data")               
+library(meta)                            
+data <- read.csv("PLR_PFS.csv")           
+library(dplyr)
+data <- data %>%
+  filter(v13 == 2)
+data <- data %>%
+  filter(v14 == 2)
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE) 
+radial(metabin,level = 0.95,text=metabin$studlab)
+baujat(metabin)
+str(data)
+summary(data$v6)
+data$v8<-factor(data$v8,levels=c(1,2),labels=c("Single-center study","Multicenter study"))
+data$v9<-factor(data$v9,levels=c(1,2),labels=c("<100 cases",">=100 cases"))
+data$v10<-factor(data$v10,levels=c(1,2),labels=c("Cut-off value <149","Cut-off value >=149"))
+data$v11<-factor(data$v11,levels=c(1,2),labels=c("NOS score =6","NOS score >6"))
+data$v12<-factor(data$v12,levels=c(1,2),labels=c("China","Other countires"))
+str(data)
+metareg(metabin, v2)
+metareg(metabin, v3)
+metareg(metabin, v4)
+metareg(metabin, v5)
+metareg(metabin, v6)
+metareg(metabin, v7)
+metareg(metabin, v8)
+metareg(metabin, v9)
+metareg(metabin, v10)
+metareg(metabin, v11)
+metareg(metabin, v12)
+extract_metareg_result <- function(var_name, meta_model, data) {
+  formula <- as.formula(paste0("~ ", var_name))
+  tryCatch({
+    reg_result <- metareg(meta_model, as.formula(formula))
+    beta <- reg_result$beta[2]         
+    se   <- reg_result$se[2]
+    zval <- beta / se
+    pval <- 2 * pnorm(-abs(zval))
+    ci_lower <- beta - 1.96 * se
+    ci_upper <- beta + 1.96 * se
+    
+    data.frame(
+      Variable = var_name,
+      Beta = round(beta, 3),
+      SE = round(se, 3),
+      Z = round(zval, 2),
+      P_value = format.pval(pval, digits=3, eps=0.001),
+      CI_lower = round(ci_lower, 3),
+      CI_upper = round(ci_upper, 3),
+      stringsAsFactors = FALSE
+    )
+    
+  }, error = function(e) {
+    data.frame(
+      Variable = var_name,
+      Beta = NA_real_,
+      SE = NA_real_,
+      Z = NA_real_,
+      P_value = "NA",
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      stringsAsFactors = FALSE
+    )
+  })
+}
+variables <- c("v1","v8", "v12", "v5", "v4","v6", "v10","v7", "v11")
+results_list <- list()
+for (var in variables) {
+  cat("Processing variable:", var, "\n")
+  result <- extract_metareg_result(var, metabin, data)
+  results_list[[var]] <- result
+}
+final_results <- do.call(rbind, results_list)
+print(final_results)
+write.csv(final_results, "metareg_all_variables_PLR_PFS.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v10,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)           
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v11,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v) 
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+rm(list = ls())                          
+setwd("./data")               
+library(meta)                            
+data <- read.csv("PNI_OS.csv")           
+library(dplyr)
+data <- data %>%
+  filter(v13 == 2)
+data <- data %>%
+  filter(v14 == 2)
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE) 
+radial(metabin,level = 0.95,text=metabin$studlab)
+baujat(metabin)
+str(data)
+summary(data$v6)
+data$v8<-factor(data$v8,levels=c(1,2),labels=c("Single-center study","Multicenter study"))
+data$v9<-factor(data$v9,levels=c(1,2),labels=c("<100 cases",">=100 cases"))
+data$v10<-factor(data$v10,levels=c(1,2),labels=c("Cut-off value <44.14","Cut-off value >=44.14"))
+data$v11<-factor(data$v11,levels=c(1,2),labels=c("NOS score =6","NOS score >6"))
+data$v12<-factor(data$v12,levels=c(1,2),labels=c("China","Other countires"))
+str(data)
+metareg(metabin, v2)
+metareg(metabin, v3)
+metareg(metabin, v4)
+metareg(metabin, v5)
+metareg(metabin, v6)
+metareg(metabin, v7)
+metareg(metabin, v8)
+metareg(metabin, v9)
+metareg(metabin, v10)
+metareg(metabin, v11)
+metareg(metabin, v12)
+extract_metareg_result <- function(var_name, meta_model, data) {
+  formula <- as.formula(paste0("~ ", var_name))
+  tryCatch({
+    reg_result <- metareg(meta_model, as.formula(formula))
+    beta <- reg_result$beta[2]         
+    se   <- reg_result$se[2]
+    zval <- beta / se
+    pval <- 2 * pnorm(-abs(zval))
+    ci_lower <- beta - 1.96 * se
+    ci_upper <- beta + 1.96 * se
+    
+    data.frame(
+      Variable = var_name,
+      Beta = round(beta, 3),
+      SE = round(se, 3),
+      Z = round(zval, 2),
+      P_value = format.pval(pval, digits=3, eps=0.001),
+      CI_lower = round(ci_lower, 3),
+      CI_upper = round(ci_upper, 3),
+      stringsAsFactors = FALSE
+    )
+    
+  }, error = function(e) {
+    data.frame(
+      Variable = var_name,
+      Beta = NA_real_,
+      SE = NA_real_,
+      Z = NA_real_,
+      P_value = "NA",
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      stringsAsFactors = FALSE
+    )
+  })
+}
+variables <- c("v1","v8", "v12", "v5", "v4","v6", "v10","v7", "v11")
+results_list <- list()
+for (var in variables) {
+  cat("Processing variable:", var, "\n")
+  result <- extract_metareg_result(var, metabin, data)
+  results_list[[var]] <- result
+}
+final_results <- do.call(rbind, results_list)
+print(final_results)
+write.csv(final_results, "metareg_all_variables_PNI_OS.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v10,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)           
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v11,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v) 
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+rm(list = ls())                          
+setwd("./data")               
+library(meta)                            
+data <- read.csv("PNI_PFS.csv")           
+library(dplyr)
+data <- data %>%
+  filter(v13 == 2)
+data <- data %>%
+  filter(v14 == 2)
+metabin <-metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study)
+print(metabin)
+metabin <- metagen(log(HR),lower=log(LCI), upper=log(UCI),data = data, sm="HR",studlab=data$Study,random = TRUE,common = FALSE)
+print(metabin)
+forest(metabin) 
+colors <- ifelse(data$HR < 1, "blue",
+                 ifelse(data$HR > 1, "red", "black"))
+forest(metabin,
+       col.diamond = "black",           
+       col.diamond.lines = "black",
+       col.square = colors,            
+       print.tau2 = FALSE,
+       print.I2 = TRUE,
+       print.pval.Q = TRUE) 
+radial(metabin,level = 0.95,text=metabin$studlab)
+baujat(metabin)
+str(data)
+summary(data$v6)
+data$v8<-factor(data$v8,levels=c(1,2),labels=c("Single-center study","Multicenter study"))
+data$v9<-factor(data$v9,levels=c(1,2),labels=c("<100 cases",">=100 cases"))
+data$v10<-factor(data$v10,levels=c(1,2),labels=c("Cut-off value <42.73","Cut-off value >=42.73"))
+data$v11<-factor(data$v11,levels=c(1,2),labels=c("NOS score =6","NOS score >6"))
+data$v12<-factor(data$v12,levels=c(1,2),labels=c("China","Other countires"))
+str(data)
+metareg(metabin, v2)
+metareg(metabin, v3)
+metareg(metabin, v4)
+metareg(metabin, v5)
+metareg(metabin, v6)
+metareg(metabin, v7)
+metareg(metabin, v8)
+metareg(metabin, v9)
+metareg(metabin, v10)
+metareg(metabin, v11)
+metareg(metabin, v12)
+extract_metareg_result <- function(var_name, meta_model, data) {
+  formula <- as.formula(paste0("~ ", var_name))
+  tryCatch({
+    reg_result <- metareg(meta_model, as.formula(formula))
+    beta <- reg_result$beta[2]         
+    se   <- reg_result$se[2]
+    zval <- beta / se
+    pval <- 2 * pnorm(-abs(zval))
+    ci_lower <- beta - 1.96 * se
+    ci_upper <- beta + 1.96 * se
+    
+    data.frame(
+      Variable = var_name,
+      Beta = round(beta, 3),
+      SE = round(se, 3),
+      Z = round(zval, 2),
+      P_value = format.pval(pval, digits=3, eps=0.001),
+      CI_lower = round(ci_lower, 3),
+      CI_upper = round(ci_upper, 3),
+      stringsAsFactors = FALSE
+    )
+    
+  }, error = function(e) {
+    data.frame(
+      Variable = var_name,
+      Beta = NA_real_,
+      SE = NA_real_,
+      Z = NA_real_,
+      P_value = "NA",
+      CI_lower = NA_real_,
+      CI_upper = NA_real_,
+      stringsAsFactors = FALSE
+    )
+  })
+}
+variables <- c("v1","v8", "v12", "v5", "v4","v6", "v10","v7", "v11")
+results_list <- list()
+for (var in variables) {
+  cat("Processing variable:", var, "\n")
+  result <- extract_metareg_result(var, metabin, data)
+  results_list[[var]] <- result
+}
+final_results <- do.call(rbind, results_list)
+print(final_results)
+write.csv(final_results, "metareg_all_variables_PNI_PFS.csv", row.names = FALSE, fileEncoding = "UTF-8")
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v10,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v)           
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+
+mg1v <- metagen(log(HR), lower = log(LCI), upper = log(UCI),
+                data = data, sm = "HR", studlab = data$Study,
+                subgroup = v11,  print.subgroup.name = FALSE,                   
+                overall.hetstat = FALSE,
+                overall = FALSE,
+                common =FALSE,
+                test.subgroup =TRUE
+)
+print(mg1v) 
+colors <- ifelse(exp(mg1v$TE) < 1, "blue",
+                 ifelse(exp(mg1v$TE) > 1, "red", "black"))
+forest(mg1v, col.square = colors) 
+#Weighted correlation analysis
+# rm(list=ls())
+# setwd("./data")
+# data <- read.csv("NLR_OS.csv", header = TRUE, check.names = FALSE)
+# str(data)
+# library(weights)
+# library(Hmisc)
+# library(corrplot)
+# library(ggplot2)
+# library(ggrepel)
+# correlation <- wtd.cor(data$`Cut-off`, data$HR, w = data$v4)
+# R <- correlation[1,1 ]
+# R_squared <- R^2
+# ggplot(data, aes(x =`Cut-off`, y = HR)) +
+#   geom_point(aes(size = `v4`, color = `P-value`), alpha = 0.7) +
+#   scale_color_manual(values = c("<0.05" = "tomato", ">0.05" = "skyblue")) +
+#   labs(title = "Performance of NLR",
+#        x = "Cut-off value of NLR ",
+#        y = "HR for Overall survival",
+#        size = "Patients (n)",
+#        color = "P-value") +
+#   geom_smooth(method = "lm", se = TRUE, color = "black", fill = "gray", alpha = 0.3) +
+#   annotate("text", x = 4.8, y = 15, label = paste0("R = ", round(R, 2)), color = "black") +
+#   annotate("text", x = 4.8, y =14, label = paste0("R² = ", round(R_squared, 2)), color = "black") +
+#   theme_minimal() +
+#   guides(color = guide_legend(override.aes = list(alpha = 1))) +
+#   geom_text_repel(aes(label = Study), 
+#                   size =2,           
+#                   box.padding = 0.35, 
+#                   point.padding = 0.5,
+#                   segment.color = 'grey50')
+# library(wCorr)
+# result <- wCorr::weightedCorr(data$`Cut-off`, data$HR,weights =data$v4,method = "Pearson")
+# print(result)
+#Weighted restricted cubic spline (RCS) analysis
+rm(list=ls())
+setwd("./data")
+set.seed(123)
+data <- read.csv("NLR_OS_RCS.csv", header = TRUE, check.names = FALSE)
+library(rms)
+library(ggplot2)
+print(data)
+data$logHR <- log(data$HR)
+dd <- datadist(data)
+options(datadist = "dd")
+fit <- ols(logHR ~ rcs(Cutoff, 3), data = data, weights = n)
+summary(fit)         
+anova(fit)            
+AIC(fit)
+new_Cutoff <- seq(min(data$Cutoff), max(data$Cutoff), length.out = 100)
+pred_logHR <- predict(fit, data.frame(Cutoff = new_Cutoff))
+pred_HR <- exp(pred_logHR)  
+plot_data <- data.frame(Cutoff = new_Cutoff, HR = pred_HR)
+write.csv(plot_data, "RCS_Prediction_weight1.csv", row.names = FALSE)
+ggplot() +
+  geom_line(data = plot_data, aes(x = Cutoff, y = HR),
+            color = "blue", linewidth = 1, linetype = "solid") +
+  geom_point(data = data, aes(x = Cutoff, y = HR, size = n),
+             color = "red", alpha = 0.8, show.legend = TRUE) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray") +
+  geom_vline(xintercept = 3.4, linetype = "dashed", color = "black") +
+  labs(
+    title = "Weighted Restricted Cubic Spline (RCS) Analysis",
+    subtitle = "HR ~ NLR Cutoff（Weight=sample size）",
+    x = "NLR Cutoff",
+    y = "Hazard Ratio (HR)",
+    caption = "Blue line: RCS fitting curve; The size of the red dot indicates the sample size"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "right")
+min_HR_index <- which.min(pred_HR)
+best_Cutoff <- plot_data$Cutoff[min_HR_index]
+best_HR <- pred_HR[min_HR_index]
+cat("Estimated optimal Cutoff (minimum HR):", round(best_Cutoff, 2), "\n")
+
+rm(list=ls())
+setwd("./data")
+set.seed(123)
+data <- read.csv("NLR_OS_RCS.csv", header = TRUE, check.names = FALSE)
+library(rms)
+library(ggplot2)
+data$logHR <- log(data$HR)
+data$SE <- (log(data$upper_ci) - log(data$lower_ci)) / (2 * 1.96)
+data$weight_iv <- 1 / (data$SE^2)
+print(data[, c("Cutoff", "HR", "logHR", "SE", "weight_iv")])
+dd <- datadist(data); options(datadist = "dd")
+fit_iv <- ols(logHR ~ rcs(Cutoff,3), data = data, weights = weight_iv)
+summary(fit_iv)         
+anova(fit_iv)            
+AIC(fit_iv)
+new_Cutoff <- seq(min(data$Cutoff), max(data$Cutoff), length.out = 100)
+pred <- predict(fit_iv, newdata = data.frame(Cutoff = new_Cutoff), conf.int = 1 - 0.05)
+plot_data <- data.frame(Cutoff = new_Cutoff, HR = exp(pred$linear.predictors),
+                        lower_ci = exp(pred$lower), upper_ci = exp(pred$upper))
+p <- ggplot() +
+  geom_ribbon(data = plot_data, aes(x = Cutoff, ymin = lower_ci, ymax = upper_ci), 
+              fill = "gray80", alpha = 0.5) + 
+  geom_line(data = plot_data, aes(x = Cutoff, y = HR), color = "black", linewidth = 1) + 
+  geom_point(data = data, aes(x = Cutoff, y = HR, size = weight_iv, color = `P-value`)) +
+  scale_color_manual(values = c("<0.05" = "tomato", ">0.05" = "skyblue")) + 
+  geom_hline(yintercept = 1, linetype = "dashed", color = "gray") + 
+  # geom_vline(xintercept = 3, linetype = "dashed", color = "black") +
+  labs(title = "Performance of NLR Cutoff",
+       x = "NLR Cutoff",
+       y = "HR for OS (95%CI)",
+       size = " Weight (1/SE ²)",
+       color = "P-value") +
+  annotate("text", x = 4.8, y = 25, label = paste0("P total = 7e-04"), color = "black") +
+  annotate("text", x = 4.8, y =24, label = paste0("P nonlinear = 8e-04"), color = "black") +
+  theme_minimal()
+print(p)
+# pred_logHR <- predict(fit_iv, data.frame(Cutoff = new_Cutoff))
+# pred_HR <- exp(pred_logHR)  
+# min_HR_index <- which.min(pred_HR)
+# best_Cutoff <- plot_data$Cutoff[min_HR_index]
+# best_HR <- pred_HR[min_HR_index]
+# cat("Estimated optimal Cutoff (minimum HR):", round(best_Cutoff, 2), "\n")
